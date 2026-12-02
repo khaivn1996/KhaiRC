@@ -85,6 +85,12 @@ internal fun TuyaTimerDialog(
                         Column(modifier = Modifier.padding(vertical = 6.dp)) {
                             val draft = timer.draft
                             Text(if (draft == null) stringResource(R.string.tuya_timer_other) else timerSummary(draft, labels))
+                            if (draft != null && timer.zone != TUYA_TIMER_ZONE) {
+                                Text(
+                                    timer.zone?.let { stringResource(R.string.tuya_timer_timezone, it.id) }
+                                        ?: stringResource(R.string.tuya_timer_timezone_unknown)
+                                )
+                            }
                             if (!timer.ownedByApp) Text(stringResource(R.string.tuya_timer_external))
                             if (!timer.enabled) Text(stringResource(R.string.tuya_timer_disabled))
                             TextButton(enabled = canChange, onClick = { deleting = timer }) {

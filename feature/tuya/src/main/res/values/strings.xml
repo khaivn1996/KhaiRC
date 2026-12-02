@@ -14,7 +14,7 @@
     <string name="tuya_title">Rạng Đông OC09</string>
     <string name="tuya_not_configured">Chưa cấu hình Tuya</string>
     <string name="tuya_busy">Đang xử lý...</string>
-    <string name="tuya_verified">Online</string>
+    <string name="tuya_verified">Đã đồng bộ</string>
     <string name="tuya_unverified">Cloud · Chưa xác minh</string>
     <string name="tuya_rename">Đổi tên ổ cắm</string>
     <string name="tuya_settings">Cấu hình Tuya</string>
@@ -44,6 +44,8 @@
     <string name="tuya_timer_delete_prompt">Xóa lịch này khỏi Tuya Cloud?</string>
     <string name="tuya_timer_empty">Chưa có lịch hẹn.</string>
     <string name="tuya_timer_other">Lịch hẹn khác</string>
+    <string name="tuya_timer_timezone">Múi giờ %1$s</string>
+    <string name="tuya_timer_timezone_unknown">Không rõ múi giờ</string>
     <string name="tuya_timer_external">(tạo từ app khác)</string>
     <string name="tuya_timer_disabled">Đã tắt lịch</string>
     <string name="tuya_timer_busy">Đang xử lý lịch hẹn.</string>

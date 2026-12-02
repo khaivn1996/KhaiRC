@@ -106,19 +106,20 @@ class TuyaOc09Controller(
                 state = state.copy(message = uiText(R.string.tuya_voice_not_ready))
                 return@withLock
             }
-            if (current == desired) {
-                state = state.copy(message = uiText(R.string.tuya_already_in_state))
-                return@withLock
-            }
-            setChannelLocked(code, desired)
+            setChannelLocked(code, desired, verifyAlreadyInState = current == desired)
         }
     }
 
-    private suspend fun setChannelLocked(code: String, desired: Boolean) {
+    private suspend fun setChannelLocked(
+        code: String,
+        desired: Boolean,
+        verifyAlreadyInState: Boolean = false
+    ) {
         state = state.copy(busy = true, message = null)
         try {
             val credentials = withContext(Dispatchers.IO) { configStore.load() }
                 ?: error("Chưa cấu hình Tuya")
+            if (verifyAlreadyInState && readAlreadyInState(credentials, listOf(code), desired)) return
             repository.setPower(credentials, code, desired)
             // A success response only means the cloud accepted the command.
             // POST success means the cloud accepted the request, not that the
@@ -182,19 +183,17 @@ class TuyaOc09Controller(
                 state = state.copy(message = uiText(R.string.tuya_voice_not_ready))
                 return@withLock
             }
-            if (TuyaChannel.CODES.all { state.channelValues[it] == desired }) {
-                state = state.copy(message = uiText(R.string.tuya_already_in_state))
-                return@withLock
-            }
-            setAllLocked(desired)
+            val alreadyInState = TuyaChannel.CODES.all { state.channelValues[it] == desired }
+            setAllLocked(desired, verifyAlreadyInState = alreadyInState)
         }
     }
 
-    private suspend fun setAllLocked(desired: Boolean) {
+    private suspend fun setAllLocked(desired: Boolean, verifyAlreadyInState: Boolean = false) {
         state = state.copy(busy = true, message = null)
         try {
             val credentials = withContext(Dispatchers.IO) { configStore.load() }
                 ?: error("Chưa cấu hình Tuya")
+            if (verifyAlreadyInState && readAlreadyInState(credentials, TuyaChannel.CODES, desired)) return
             repository.setAllPower(credentials, desired)
             // Never retry POST. Only GET is retried while Tuya propagates state.
             val values = readAllStatusUntilConfirmed(credentials, desired)
@@ -212,6 +211,21 @@ class TuyaOc09Controller(
         } finally {
             state = state.copy(busy = false)
         }
+    }
+
+    private suspend fun readAlreadyInState(
+        credentials: TuyaCredentials,
+        codes: Collection<String>,
+        desired: Boolean
+    ): Boolean {
+        val values = repository.readStatus(credentials)
+        if (!codes.all { values[it] == desired }) return false
+        state = state.copy(
+            channelValues = values,
+            verified = true,
+            message = uiText(R.string.tuya_already_in_state)
+        )
+        return true
     }
 
     /** Confirmation reads never issue an additional write or pretend partial success. */

@@ -35,11 +35,17 @@ data class TuyaTimerDraft(
     fun dateString(): String? = oneShotDate?.format(DateTimeFormatter.BASIC_ISO_DATE)
 }
 
-data class TuyaTimer(val id: String, val draft: TuyaTimerDraft?, val enabled: Boolean, val ownedByApp: Boolean)
+data class TuyaTimer(
+    val id: String,
+    val draft: TuyaTimerDraft?,
+    val enabled: Boolean,
+    val ownedByApp: Boolean,
+    val zone: ZoneId?
+)
 
 fun TuyaTimerDraft.matches(t: TuyaTimer): Boolean {
     val actual = t.draft ?: return false
-    return t.enabled && hour == actual.hour && minute == actual.minute &&
+    return t.enabled && t.zone == TUYA_TIMER_ZONE && hour == actual.hour && minute == actual.minute &&
         days == actual.days && oneShotDate == actual.oneShotDate &&
         action.on == actual.action.on && action.codes.toSet() == actual.action.codes.toSet()
 }

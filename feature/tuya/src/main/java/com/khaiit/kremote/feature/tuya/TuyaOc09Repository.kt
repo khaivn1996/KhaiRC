@@ -10,6 +10,7 @@ import java.net.URL
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
@@ -92,7 +93,8 @@ class TuyaCloudOc09Repository : TuyaOc09Repository, TuyaTimerRepository {
                 id = checkedTimerId(item.get("timer_id")),
                 draft = parseTimerDraft(item),
                 enabled = item.getBoolean("enable"),
-                ownedByApp = item.opt("alias_name") == TIMER_ALIAS
+                ownedByApp = item.opt("alias_name") == TIMER_ALIAS,
+                zone = runCatching { ZoneId.of(item.getString("timezone_id")) }.getOrNull()
             )
         }
     }

@@ -90,13 +90,23 @@ object TuyaVoiceParser {
                 rest = rest.drop(1)
             }
         }
-        when (rest.firstOrNull()) {
-            "sang" -> { if (hour == 12) hour = 0; rest = rest.drop(1) }
-            "trua" -> { if (hour in 1..2) hour += 12; rest = rest.drop(1) }
-            "chieu", "toi" -> { if (hour in 1..11) hour += 12; rest = rest.drop(1) }
-            "dem" -> { if (hour == 12) hour = 0 else if (hour in 9..11) hour += 12; rest = rest.drop(1) }
-        }
         if (hour !in 0..23 || minute !in 0..59) return TuyaVoiceIntent.Unrecognized
+        val period = rest.firstOrNull()
+        val afternoonHour = if (hour in 1..11) hour + 12 else hour
+        hour = when (period) {
+            "sang" -> if (hour == 12) 0 else hour.takeIf { it in 0..11 }
+            "trua" -> if (hour in 1..2) hour + 12 else hour.takeIf { it in 11..14 }
+            "chieu" -> afternoonHour.takeIf { it in 12..19 }
+            "toi" -> afternoonHour.takeIf { it in 17..23 }
+            "dem" -> when (hour) {
+                12 -> 0
+                in 9..11 -> hour + 12
+                in 0..5, in 21..23 -> hour
+                else -> null
+            }
+            else -> hour
+        } ?: return TuyaVoiceIntent.Unrecognized
+        if (period in setOf("sang", "trua", "chieu", "toi", "dem")) rest = rest.drop(1)
         val days = when (rest.joinToString(" ")) {
             "" -> emptySet()
             "moi ngay", "hang ngay" -> week.toSet()

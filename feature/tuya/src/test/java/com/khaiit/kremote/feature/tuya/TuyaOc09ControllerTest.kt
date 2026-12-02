@@ -88,6 +88,37 @@ class TuyaOc09ControllerTest {
         assertNull(controller.state.masterPower)
     }
 
+    @Test fun voiceTurnsChannelOffWhenCloudChangedSinceRefresh() = runBlocking {
+        val fake = FakeRepository()
+        val controller = TuyaOc09Controller(MemoryStore(credentials), fake)
+        controller.refresh()
+        fake.changeCloudPower("switch_6", true)
+
+        controller.setChannel("switch_6", false)
+        assertEquals(listOf("switch_6" to false), fake.writes)
+        assertEquals(false, controller.state.channelPower("switch_6"))
+
+        controller.setChannel("switch_6", false)
+        assertEquals(1, fake.writes.size)
+        assertEquals(R.string.tuya_already_in_state, (controller.state.message as UiText.Res).id)
+    }
+
+    @Test fun voiceTurnsAllChannelsOnWhenOneChangedSinceRefresh() = runBlocking {
+        val fake = FakeRepository()
+        TuyaChannel.CODES.forEach { fake.changeCloudPower(it, true) }
+        val controller = TuyaOc09Controller(MemoryStore(credentials), fake)
+        controller.refresh()
+        fake.changeCloudPower("switch_6", false)
+
+        controller.setAll(true)
+        assertEquals(listOf(true), fake.batchWrites)
+        assertTrue(TuyaChannel.CODES.all { controller.state.channelPower(it) == true })
+
+        controller.setAll(true)
+        assertEquals(1, fake.batchWrites.size)
+        assertEquals(R.string.tuya_already_in_state, (controller.state.message as UiText.Res).id)
+    }
+
     @Test fun blankSecretOnSettingsKeepsExisting() = runBlocking {
         val store = MemoryStore(credentials)
         val fake = FakeRepository()
@@ -116,6 +147,10 @@ class TuyaOc09ControllerTest {
         var readsAfterWrite = 0
         private var staleReadsRemaining = 0
         private var pendingWrite: Pair<String, Boolean>? = null
+
+        fun changeCloudPower(code: String, enabled: Boolean) {
+            values[code] = enabled
+        }
         override suspend fun readStatus(credentials: TuyaCredentials): Map<String, Boolean> {
             if (pendingWrite != null) {
                 readsAfterWrite++
