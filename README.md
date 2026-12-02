@@ -22,10 +22,10 @@
 
 Card OC09 được thiết kế tối giản theo Material 3:
 
-- **Tiêu đề:** tên thiết bị, trạng thái kết nối và ba biểu tượng thao tác: **bút chì (đổi tên)**, **bánh răng (cấu hình Tuya)**, **Refresh (đọc lại trạng thái)**.
+- **Tiêu đề** hiển thị tên thiết bị, trạng thái kết nối và các nút **Micro**, **Hẹn giờ**, **Làm mới**, **⋮**. Chọn **⋮** để đổi tên ổ cắm hoặc mở cấu hình Tuya.
 - **Nguồn tổng:** khu vực riêng với nút Power. Khi *ít nhất một* kênh bật, nguồn tổng hiển thị ON; khi *cả sáu* kênh tắt, hiển thị OFF.
 - **Sáu kênh:** lưới **2 cột × 3 hàng**, theo thứ tự vật lý ổ cắm 1–5 và USB. Mỗi ô hiển thị tên, trạng thái và nút Power dạng biểu tượng thay cho nút chữ BẬT/TẮT.
-- **Tên tùy chỉnh:** nhấn biểu tượng bút chì để đổi tên từng ổ cắm (tối đa 24 ký tự). Tên được lưu trên điện thoại và giữ nguyên khi khởi động lại ứng dụng; xóa trắng tên để trở về tên mặc định.
+- **Tên tùy chỉnh:** chọn **⋮ → Đổi tên ổ cắm** để đổi tên từng ổ cắm (tối đa 24 ký tự). Tên được lưu trên điện thoại và giữ nguyên khi khởi động lại ứng dụng; xóa trắng tên để trở về tên mặc định.
 - **Lệnh và trạng thái:** nút điều khiển bị khóa khi đang thực hiện lệnh hoặc chưa xác minh được trạng thái. Ứng dụng đọc lại Cloud sau thao tác, không báo thành công dựa trên phản hồi POST đơn thuần.
 
 Tên tùy chỉnh chỉ thay đổi **nhãn hiển thị**, không thay đổi mã lệnh Tuya hoặc thứ tự vật lý của các ổ cắm. Tên được lưu riêng trong SharedPreferences `tuya_oc09_labels`; nơi này **không chứa** Tuya Client ID, Client Secret, Device ID hay access token.
@@ -79,11 +79,11 @@ git diff --check
 ## 4. Cấu hình Tuya Cloud cho OC09
 
 1. Tạo hoặc sử dụng **Tuya Developer Cloud Project** tại Data Center **Singapore**, liên kết tài khoản **Smart Life** có thiết bị OC09. Cloud Project cần được cấp quyền API phù hợp.
-2. Trong Khai RC, mở card **Rạng Đông OC09** và nhấn **biểu tượng bánh răng**.
+2. Trong Khai RC, mở card **Rạng Đông OC09** và chọn **⋮ → Cấu hình Tuya**.
 3. Ở lần thiết lập đầu, nhập đủ **Client ID**, **Client Secret** và **Device ID** từ Tuya Developer Platform, rồi nhấn **LƯU**.
 4. Khi chỉnh sửa cấu hình đã lưu, **để trống trường nào thì giữ nguyên giá trị trường đó**. Ứng dụng không hiển thị lại credentials đã lưu; cả ba ô được che ký tự.
 5. Sau khi đồng bộ thành công, sử dụng Power của từng ổ hoặc Power tổng. Nhấn **biểu tượng Refresh** khi muốn đọc lại trạng thái thủ công.
-6. Nhấn **biểu tượng bút chì** để đặt tên theo mục đích sử dụng như “Đèn bàn”, “Tivi” hoặc “Quạt”.
+6. Chọn **⋮ → Đổi tên ổ cắm** để đặt tên theo mục đích sử dụng như “Đèn bàn”, “Tivi” hoặc “Quạt”.
 
 Khai RC gọi Tuya Cloud trực tiếp từ Android, **không cần** OpenWrt, ESP32 hay API Bridge để điều khiển OC09. Phần tích hợp Tuya hiện dùng endpoint tại Singapore.
 
@@ -94,6 +94,12 @@ Khai RC gọi Tuya Cloud trực tiếp từ Android, **không cần** OpenWrt, E
 - **GET trạng thái:** lấy token mới và thử lại tối đa một lần.
 - **POST điều khiển:** **không tự gửi lại**, tránh nguy cơ phát lệnh bật/tắt trùng; hãy Refresh để kiểm tra kết quả thực trước khi thao tác tiếp.
 - Khi Cloud hoặc mạng lỗi, ứng dụng báo trạng thái chưa xác minh, không giả định thiết bị đã bật/tắt thành công.
+
+### Hẹn giờ & giọng nói
+
+- Chọn **Hẹn giờ → Thêm**, chọn kênh, thao tác Bật/Tắt và giờ chạy. Chọn các ngày để lặp, hoặc bỏ trống để chạy một lần. Dùng danh sách Hẹn giờ để xem hoặc xóa lịch. Tuya Cloud chạy lịch theo giờ Việt Nam khi OC09 có Wi-Fi và kết nối Internet, kể cả khi đã đóng Khai RC.
+- Chọn **Micro**, nói «tắt ổ ba», «bật tất cả lúc 6 giờ 30 sáng mỗi ngày» hoặc «tắt USB sau 5 phút». Khai RC thực hiện ngay khi nhận dạng được câu lệnh hợp lệ. Nút Micro dùng dịch vụ nhận dạng của điện thoại (Google hoặc nhà sản xuất). Dịch vụ có thể nhận âm thanh để xử lý.
+- Trong Google Home, chọn **Thêm → Thiết lập thiết bị → Works with Google**, tìm **Smart Life** hoặc **Rang Dong Smart** và liên kết tài khoản đang quản lý OC09. Đặt tên ổ dễ đọc rồi thử «Ok Google, tắt [tên ổ]». Bạn cũng có thể tạo Routine trong Google Home với giờ bắt đầu và thao tác bật/tắt.
 
 ## 4a. Cấu hình ESP32 Hub (Toshiba AC, Milife)
 

@@ -32,6 +32,7 @@ import com.khaiit.kremote.feature.fan.FanController
 import com.khaiit.kremote.feature.wol.WolController
 import com.khaiit.kremote.feature.wol.WolSettings
 import com.khaiit.kremote.feature.tuya.TuyaOc09Controller
+import com.khaiit.kremote.feature.tuya.TuyaTimerController
 import com.khaiit.kremote.feature.tuya.TuyaCredentialStore
 import com.khaiit.kremote.feature.tuya.TuyaCloudOc09Repository
 import com.khaiit.kremote.core.ui.theme.KhaiRCTheme
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var vaultController: VaultController
     private lateinit var vaultAutoPush: VaultAutoPush
     private lateinit var tuyaOc09Controller: TuyaOc09Controller
+    private lateinit var tuyaTimerController: TuyaTimerController
     private lateinit var milifeController: MilifeController
     private lateinit var toshibaHttpsControlsController: ToshibaHttpsControlsController
 
@@ -54,10 +56,10 @@ class MainActivity : ComponentActivity() {
         val wolSettings = WolSettings(applicationContext)
         val daikinAcSettings = DaikinAcSettings(applicationContext)
         val toshibaAcSettings = ToshibaAcSettings(applicationContext)
-        tuyaOc09Controller = TuyaOc09Controller(
-            TuyaCredentialStore(applicationContext),
-            TuyaCloudOc09Repository()
-        )
+        val tuyaCredentials = TuyaCredentialStore(applicationContext)
+        val tuyaRepository = TuyaCloudOc09Repository()
+        tuyaOc09Controller = TuyaOc09Controller(tuyaCredentials, tuyaRepository)
+        tuyaTimerController = TuyaTimerController(tuyaCredentials, tuyaRepository)
         val networkAllowed: () -> Boolean = { hasLocalNetworkPermission() }
         milifeController = MilifeController(
             api = HubHttpsMilifeClient { HttpsProbePreferences(applicationContext).read() },
@@ -126,6 +128,7 @@ class MainActivity : ComponentActivity() {
                     daikinAcController = daikinAcController,
                     toshibaHttpsControlsController = toshibaHttpsControlsController,
                     tuyaOc09Controller = tuyaOc09Controller,
+                    tuyaTimerController = tuyaTimerController,
                     milifeController = milifeController,
                     vaultController = vaultController
                 )

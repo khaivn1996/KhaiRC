@@ -23,7 +23,7 @@ internal object TuyaRequestSigner {
         accessToken: String? = null,
         optionalSignatureKey: String = ""
     ): String {
-        require(method in setOf("GET", "POST"))
+        require(method in setOf("GET", "POST", "DELETE"))
         require(pathAndQuery.startsWith("/"))
         val toSign = "$method\n${bodySha256(body)}\n$optionalSignatureKey\n$pathAndQuery"
         val material = clientId + (accessToken ?: "") + timestamp + nonce + toSign

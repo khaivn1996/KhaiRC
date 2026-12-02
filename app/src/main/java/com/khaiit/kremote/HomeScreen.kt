@@ -57,6 +57,7 @@ import com.khaiit.kremote.feature.ac.daikin.DaikinAcDeviceCard
 import com.khaiit.kremote.feature.fan.FanDeviceCard
 import com.khaiit.kremote.feature.tuya.TuyaOc09Controller
 import com.khaiit.kremote.feature.tuya.TuyaOc09DeviceCard
+import com.khaiit.kremote.feature.tuya.TuyaTimerController
 import com.khaiit.kremote.feature.wol.WolController
 import com.khaiit.kremote.feature.wol.WolDeviceCard
 import com.khaiit.kremote.vault.VaultController
@@ -82,6 +83,7 @@ fun HomeScreen(
     daikinAcController: DaikinAcController,
     toshibaHttpsControlsController: ToshibaHttpsControlsController,
     tuyaOc09Controller: TuyaOc09Controller,
+    tuyaTimerController: TuyaTimerController,
     milifeController: MilifeController,
     vaultController: VaultController,
     modifier: Modifier = Modifier
@@ -172,7 +174,7 @@ fun HomeScreen(
 
                 if (selectedTab == HomeTab.ALL || selectedTab == HomeTab.NETWORK) {
                     WolDeviceCard(controller = wolController)
-                    TuyaOc09DeviceCard(controller = tuyaOc09Controller)
+                    TuyaOc09DeviceCard(controller = tuyaOc09Controller, timerController = tuyaTimerController)
                     MilifeDeviceCard(controller = milifeController)
                     HubHttpsProbeCard()
                     VaultCard(vaultController)

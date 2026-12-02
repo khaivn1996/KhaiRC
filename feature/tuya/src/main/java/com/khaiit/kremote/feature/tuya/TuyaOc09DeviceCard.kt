@@ -1,5 +1,11 @@
 package com.khaiit.kremote.feature.tuya
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.res.stringResource
 import com.khaiit.kremote.core.ui.text.asString
 import com.khaiit.kremote.core.ui.text.UiText
@@ -10,6 +16,7 @@ import com.khaiit.kremote.core.ui.components.PowerIconButton
 import com.khaiit.kremote.core.ui.components.PowerTone
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,10 +27,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +60,11 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import kotlinx.coroutines.launch
 
 @Composable
-fun TuyaOc09DeviceCard(controller: TuyaOc09Controller, modifier: Modifier = Modifier) {
+fun TuyaOc09DeviceCard(
+    controller: TuyaOc09Controller,
+    timerController: TuyaTimerController,
+    modifier: Modifier = Modifier
+) {
     val state = controller.state
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -58,6 +72,23 @@ fun TuyaOc09DeviceCard(controller: TuyaOc09Controller, modifier: Modifier = Modi
     var names by remember(labelStore) { mutableStateOf(labelStore.load()) }
     var showSettings by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
+    var showTimers by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var voiceMessage by remember { mutableStateOf<UiText?>(null) }
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val heard = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            when (val intent = TuyaVoiceParser.parse(heard, names, timerController.now())) {
+                is TuyaVoiceIntent.Schedule -> scope.launch { timerController.add(intent.draft) }
+                is TuyaVoiceIntent.Immediate -> scope.launch {
+                    val action = intent.action
+                    if (action.codes.size == 1) controller.setChannel(action.codes.single(), action.on)
+                    else controller.setAll(action.on)
+                }
+                TuyaVoiceIntent.Unrecognized -> voiceMessage = uiText(R.string.tuya_voice_unrecognized)
+            }
+        }
+    }
 
     DeviceCard(modifier) {
         // Common actions live in the header; names are edited separately from secret settings.
@@ -75,15 +106,28 @@ fun TuyaOc09DeviceCard(controller: TuyaOc09Controller, modifier: Modifier = Modi
                     color = if (state.configured && state.verified && !state.busy) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = { showRename = true }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.tuya_rename))
+            IconButton(onClick = {
+                voiceMessage = null
+                try {
+                    voiceLauncher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
+                    })
+                } catch (_: ActivityNotFoundException) {
+                    voiceMessage = uiText(R.string.tuya_voice_unavailable)
+                }
+            }, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Filled.Mic, contentDescription = stringResource(R.string.tuya_voice_mic))
             }
             IconButton(
-                onClick = { showSettings = true },
-                enabled = !state.busy,
+                onClick = {
+                    showTimers = true
+                    scope.launch { timerController.refresh() }
+                },
+                enabled = state.configured && !timerController.state.busy,
                 modifier = Modifier.size(40.dp)
             ) {
-                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.tuya_settings))
+                Icon(Icons.Filled.Schedule, contentDescription = stringResource(R.string.tuya_timer_title))
             }
             IconButton(
                 onClick = { scope.launch { controller.refresh() } },
@@ -91,6 +135,25 @@ fun TuyaOc09DeviceCard(controller: TuyaOc09Controller, modifier: Modifier = Modi
                 modifier = Modifier.size(40.dp)
             ) {
                 Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.tuya_refresh))
+            }
+            Box {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.tuya_more))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.tuya_rename)) }, onClick = {
+                        menu = false
+                        showRename = true
+                    })
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.tuya_settings)) },
+                        enabled = !state.busy && !timerController.state.busy,
+                        onClick = {
+                            menu = false
+                            showSettings = true
+                        }
+                    )
+                }
             }
         }
 
@@ -187,6 +250,24 @@ fun TuyaOc09DeviceCard(controller: TuyaOc09Controller, modifier: Modifier = Modi
         state.message?.let {
             Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
+        timerController.state.message?.let {
+            Text(it.asString(), style = MaterialTheme.typography.bodySmall)
+        }
+        voiceMessage?.let {
+            Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
+    if (showTimers) {
+        TuyaTimerDialog(
+            state = timerController.state,
+            labels = names,
+            now = timerController::now,
+            onRefresh = { scope.launch { timerController.refresh() } },
+            onAdd = { draft -> scope.launch { timerController.add(draft) } },
+            onDelete = { id -> scope.launch { timerController.delete(id) } },
+            onDismiss = { showTimers = false }
+        )
     }
 
     if (showSettings) {

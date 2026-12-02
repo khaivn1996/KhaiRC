@@ -90,29 +90,52 @@ class TuyaOc09Controller(
         operationMutex.withLock {
             if (!state.configured || !state.verified || state.busy) return@withLock
             val current = state.channelValues[code] ?: return@withLock
-            state = state.copy(busy = true, message = null)
-            try {
-                val credentials = withContext(Dispatchers.IO) { configStore.load() }
-                    ?: error("Chưa cấu hình Tuya")
-                val desired = !current
-                repository.setPower(credentials, code, desired)
-                // A success response only means the cloud accepted the command.
-                // POST success means the cloud accepted the request, not that the
-                // latest /status response already reflects the new relay state.
-                // Refresh automatically, allowing bounded time for Tuya propagation.
-                val values = readStatusUntilConfirmed(credentials, code, desired)
-                state = state.copy(channelValues = values, verified = true)
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (e: Exception) {
-                // Never claim an ON/OFF transition if confirmation did not succeed.
-                state = state.copy(verified = false, message = uiText(
-                    R.string.tuya_toggle_failed,
-                    e.message?.let(UiText::Raw) ?: uiText(R.string.tuya_network_error)
-                ))
-            } finally {
-                state = state.copy(busy = false)
+            setChannelLocked(code, !current)
+        }
+    }
+
+    suspend fun setChannel(code: String, desired: Boolean) {
+        require(code in TuyaChannel.CODES)
+        if (state.busy) {
+            state = state.copy(message = uiText(R.string.tuya_voice_not_ready))
+            return
+        }
+        operationMutex.withLock {
+            val current = state.channelPower(code)
+            if (!state.configured || current == null || state.busy) {
+                state = state.copy(message = uiText(R.string.tuya_voice_not_ready))
+                return@withLock
             }
+            if (current == desired) {
+                state = state.copy(message = uiText(R.string.tuya_already_in_state))
+                return@withLock
+            }
+            setChannelLocked(code, desired)
+        }
+    }
+
+    private suspend fun setChannelLocked(code: String, desired: Boolean) {
+        state = state.copy(busy = true, message = null)
+        try {
+            val credentials = withContext(Dispatchers.IO) { configStore.load() }
+                ?: error("Chưa cấu hình Tuya")
+            repository.setPower(credentials, code, desired)
+            // A success response only means the cloud accepted the command.
+            // POST success means the cloud accepted the request, not that the
+            // latest /status response already reflects the new relay state.
+            // Refresh automatically, allowing bounded time for Tuya propagation.
+            val values = readStatusUntilConfirmed(credentials, code, desired)
+            state = state.copy(channelValues = values, verified = true)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (e: Exception) {
+            // Never claim an ON/OFF transition if confirmation did not succeed.
+            state = state.copy(verified = false, message = uiText(
+                R.string.tuya_toggle_failed,
+                e.message?.let(UiText::Raw) ?: uiText(R.string.tuya_network_error)
+            ))
+        } finally {
+            state = state.copy(busy = false)
         }
     }
 
@@ -145,28 +168,49 @@ class TuyaOc09Controller(
         operationMutex.withLock {
             if (!state.configured || !state.verified || state.busy) return@withLock
             val current = state.masterPower ?: return@withLock
-            val desired = !current
-            state = state.copy(busy = true, message = null)
-            try {
-                val credentials = withContext(Dispatchers.IO) { configStore.load() }
-                    ?: error("Chưa cấu hình Tuya")
-                repository.setAllPower(credentials, desired)
-                // Never retry POST. Only GET is retried while Tuya propagates state.
-                val values = readAllStatusUntilConfirmed(credentials, desired)
-                state = state.copy(channelValues = values, verified = true)
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (e: Exception) {
-                state = state.copy(
-                    verified = false,
-                    message = uiText(
-                        R.string.tuya_master_failed,
-                        e.message?.let(UiText::Raw) ?: uiText(R.string.tuya_network_error)
-                    )
-                )
-            } finally {
-                state = state.copy(busy = false)
+            setAllLocked(!current)
+        }
+    }
+
+    suspend fun setAll(desired: Boolean) {
+        if (state.busy) {
+            state = state.copy(message = uiText(R.string.tuya_voice_not_ready))
+            return
+        }
+        operationMutex.withLock {
+            if (!state.configured || state.masterPower == null || state.busy) {
+                state = state.copy(message = uiText(R.string.tuya_voice_not_ready))
+                return@withLock
             }
+            if (TuyaChannel.CODES.all { state.channelValues[it] == desired }) {
+                state = state.copy(message = uiText(R.string.tuya_already_in_state))
+                return@withLock
+            }
+            setAllLocked(desired)
+        }
+    }
+
+    private suspend fun setAllLocked(desired: Boolean) {
+        state = state.copy(busy = true, message = null)
+        try {
+            val credentials = withContext(Dispatchers.IO) { configStore.load() }
+                ?: error("Chưa cấu hình Tuya")
+            repository.setAllPower(credentials, desired)
+            // Never retry POST. Only GET is retried while Tuya propagates state.
+            val values = readAllStatusUntilConfirmed(credentials, desired)
+            state = state.copy(channelValues = values, verified = true)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (e: Exception) {
+            state = state.copy(
+                verified = false,
+                message = uiText(
+                    R.string.tuya_master_failed,
+                    e.message?.let(UiText::Raw) ?: uiText(R.string.tuya_network_error)
+                )
+            )
+        } finally {
+            state = state.copy(busy = false)
         }
     }
 
