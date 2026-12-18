@@ -124,7 +124,8 @@
     <string name="vault_sync_skipped">Đã bỏ qua sao lưu trong phiên này</string>
     <string name="vault_syncing">Đang sao lưu…</string>
     <string name="vault_sync_key_changed">Mật khẩu chủ của bản sao đã đổi ở máy khác. Nhấn Thiết lập sao lưu và nhập mật khẩu mới; thay đổi trên máy sẽ được sao lưu sau đó.</string>
-    <string name="vault_error_sign_in">Không đăng nhập được Google. Kiểm tra tài khoản Google trên máy và cấu hình Firebase (SHA-1, Google provider).</string>
+    <string name="vault_error_no_google_credential">Không tìm thấy tài khoản Google khả dụng. Hãy thêm tài khoản Google hoặc đăng nhập lại trong cài đặt của máy, rồi thử lại.</string>
+    <string name="vault_error_sign_in">Không đăng nhập được Google. Kiểm tra Dịch vụ Google Play và cấu hình đăng nhập của bản cài.</string>
     <string name="vault_error_storage">Không đọc hoặc ghi được dữ liệu sao lưu trên máy. Hãy thử lại.</string>
     <string name="vault_error_format">Dữ liệu sao lưu không hợp lệ</string>
     <string name="vault_error_cloud_replaced">Bản sao cloud vừa được tạo lại hoặc đổi mật khẩu chủ ở máy khác. Nhấn Thử lại rồi nhập mật khẩu chủ mới.</string>

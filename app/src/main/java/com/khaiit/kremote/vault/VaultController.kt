@@ -261,6 +261,7 @@ class VaultController(
     /** Fixed Vietnamese texts only; never includes exception messages or input values. */
     private fun errorText(error: Exception): UiText = when (error) {
         is VaultAuthException -> uiText(R.string.vault_error_password)
+        is VaultNoGoogleCredential -> uiText(R.string.vault_error_no_google_credential)
         is VaultSignInException ->
             uiText(R.string.vault_error_sign_in)
         is VaultStorageException -> uiText(R.string.vault_error_storage)
